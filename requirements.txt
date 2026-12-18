@@ -1,0 +1,9 @@
+google-genai
+sounddevice
+numpy
+python-dotenv
+SimConnect
+pywebview
+mss
+Pillow
+cryptography

@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>First Officer • A320neo Flight Deck</title>
+  <style>
+    :root {
+      --bg-0: #060911;
+      --bg-1: #0c1322;
+      --card: rgba(15, 24, 41, 0.86);
+      --card-inner: rgba(10, 16, 29, 0.78);
+      --border: rgba(56, 189, 248, 0.14);
+      --border-soft: rgba(148, 163, 184, 0.12);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --font-sans: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.10), transparent 36%),
+        radial-gradient(circle at 88% 88%, rgba(16, 185, 129, 0.08), transparent 40%),
+        linear-gradient(160deg, var(--bg-0), var(--bg-1));
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 14px 16px;
+      gap: 10px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(16, 185, 129, 0.2));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border-soft);
+      color: var(--muted);
+      transition: all 0.2s ease;
+    }
+
+    .pill.ok { background: rgba(6, 78, 59, 0.55); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .pill.warn { background: rgba(120, 53, 15, 0.5); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+    .pill.danger { background: rgba(136, 19, 55, 0.65); border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+    .pill.cyan { background: rgba(12, 74, 110, 0.55); border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }
+
+    .btn-ghost {
+      border: 1px solid var(--border-soft);
+      background: rgba(30, 41, 59, 0.72);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+    .btn-ghost:hover { background: rgba(51, 65, 85, 0.85); border-color: rgba(56, 189, 248, 0.35); }
+
+    /* Telemetry Strip */
+    .telemetry {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .t-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .t-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      color: var(--dim);
+      margin-bottom: 2px;
+    }
+
+    .t-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .t-val.green { color: #34d399; }
+    .t-val.amber { color: #fbbf24; }
+    .t-val.muted { color: var(--muted); }
+
+    /* Main Split */
+    .main-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 12px 16px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: #f8fafc;
+    }
+
+    .scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 99px; }
+
+    .field-lbl {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--card-inner);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      padding: 8px 10px;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    .input:disabled, .select:disabled, .textarea:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--card-inner);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 0;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #ffffff;
+    }
+    .seg-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .subcard {
+      background: rgba(10, 16, 29, 0.58);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .toggle-title { font-size: 12px; font-weight: 600; color: #e2e8f0; }
+    .toggle-sub { font-size: 10.5px; color: var(--dim); }
+
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 21px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #1e293b;
+      border-radius: 99px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: 0.2s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      left: 2px;
+      top: 2px;
+      background: #94a3b8;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: var(--emerald);
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(17px);
+      background: #34d399;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    /* Comms Feed */
+    .comms-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      user-select: text;
+    }
+
+    .msg {
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 12.8px;
+      line-height: 1.45;
+      max-width: 86%;
+      border: 1px solid var(--border-soft);
+      animation: fadeUp 0.14s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg.captain {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(2, 132, 199, 0.18));
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #f0f9ff;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: rgba(20, 30, 50, 0.92);
+      border-color: rgba(148, 163, 184, 0.18);
+    }
+    .msg.sys {
+      align-self: center;
+      max-width: 96%;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #93c5fd;
+      background: rgba(15, 23, 42, 0.72);
+      border-color: rgba(56, 189, 248, 0.14);
+      padding: 5px 10px;
+    }
+    .msg.tool,
+    .msg.tool-warn,
+    .msg.tool-err {
+      align-self: flex-start;
+      max-width: 86%;
+      font-size: 12.2px;
+      font-weight: 600;
+      padding: 7px 12px;
+      background: rgba(245, 158, 11, 0.13);
+      border-color: rgba(251, 191, 36, 0.42);
+      border-left: 3px solid #fbbf24;
+      color: #fef3c7;
+    }
+    .msg.tool .msg-who { color: #fbbf24; }
+    .msg.tool-warn {
+      background: rgba(249, 115, 22, 0.14);
+      border-color: rgba(251, 146, 60, 0.45);
+      border-left-color: #fb923c;
+      color: #ffedd5;
+    }
+    .msg.tool-warn .msg-who { color: #fb923c; }
+    .msg.tool-err {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(251, 113, 133, 0.45);
+      border-left-color: #fb7185;
+      color: #ffe4e6;
+    }
+    .msg.tool-err .msg-who { color: #fb7185; }
+    .msg.vision-card {
+      align-self: flex-start;
+      max-width: 360px;
+      padding: 8px;
+      background: rgba(12, 22, 40, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .vision-img {
+      width: 100%;
+      border-radius: 8px;
+      display: block;
+      margin-top: 5px;
+      cursor: pointer;
+    }
+    .msg-who {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 2px;
+    }
+    .msg.captain .msg-who { color: #7dd3fc; }
+
+    /* Chips + Bottom Input */
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      padding: 8px 14px 4px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .chip {
+      border: 1px solid var(--border-soft);
+      background: rgba(23, 35, 54, 0.85);
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chip:hover {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #ffffff;
+    }
+    .chip.vision { border-color: rgba(56, 189, 248, 0.35); color: #7dd3fc; }
+
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 6px 14px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      padding: 6px 14px 14px;
+    }
+
+    .btn-mute {
+      min-width: 150px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: #1e293b;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .btn-mute.muted {
+      background: linear-gradient(135deg, #be123c, #9f1239);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fff1f2;
+    }
+
+    .btn-call {
+      flex: 1;
+      height: 44px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.24);
+      transition: all 0.16s ease;
+    }
+    .btn-call:hover { filter: brightness(1.06); }
+    .btn-call.active {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      box-shadow: 0 6px 20px rgba(244, 63, 94, 0.26);
+    }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 480px;
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h2 { font-size: 16px; font-weight: 700; }
+    .modal-hint { font-size: 11px; color: var(--dim); word-break: break-all; }
+    .modal-err { font-size: 11.5px; color: #fb7185; min-height: 16px; }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">✈</div>
+        <div>
+          <div class="brand-title">FIRST OFFICER • A320neo</div>
+          <div class="brand-sub">MSFS 2024 AI Co-Pilot • Vision &amp; SimConnect</div>
+        </div>
+      </div>
+      <div class="status-group">
+        <span id="muteBadge" class="pill">🎙️ Mic Ready</span>
+        <span id="simBadge" class="pill">MSFS: Standby</span>
+        <span id="statusBadge" class="pill">● Offline</span>
+        <button class="btn-ghost" onclick="lookOutside('windshield')" title="Capture MSFS windshield view now">👁 Look Outside</button>
+        <button class="btn-ghost" onclick="openSettings(false)">⚙ Settings</button>
+      </div>
+    </header>
+
+    <section class="telemetry">
+      <div class="t-card"><div class="t-lbl">IAS</div><div id="t-ias" class="t-val">---</div></div>
+      <div class="t-card"><div class="t-lbl">ALT AGL</div><div id="t-alt" class="t-val">---</div></div>
+      <div class="t-card"><div class="t-lbl">HDG</div><div id="t-hdg" class="t-val">---</div></div>
+      <div class="t-card"><div class="t-lbl">V/S</div><div id="t-vs" class="t-val">---</div></div>
+      <div class="t-card"><div class="t-lbl">G-LOAD</div><div id="t-g" class="t-val">1.00G</div></div>
+      <div class="t-card"><div class="t-lbl">FLAPS</div><div id="t-flaps" class="t-val">0</div></div>
+      <div class="t-card"><div class="t-lbl">GEAR</div><div id="t-gear" class="t-val">DOWN</div></div>
+      <div class="t-card"><div class="t-lbl">AUTOBRK</div><div id="t-ab" class="t-val muted">OFF</div></div>
+      <div class="t-card"><div class="t-lbl">SPLR / REV</div><div id="t-splr" class="t-val muted">RET / IDLE</div></div>
+    </section>
+
+    <div class="main-grid">
+      <!-- Left: Co-Pilot Profile -->
+      <aside class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Co-Pilot Studio</span>
+        </div>
+        <div class="scroll-body">
+          <div>
+            <label class="field-lbl">Co-Pilot Name</label>
+            <input id="copilotName" class="input lockable" placeholder="e.g. Aarav, Zoya, Capt. Maya" />
+          </div>
+
+          <div>
+            <label class="field-lbl">Voice Gender</label>
+            <div class="seg">
+              <button id="gFemale" class="seg-btn lockable-btn" onclick="setGender('Female')">Female</button>
+              <button id="gMale" class="seg-btn lockable-btn" onclick="setGender('Male')">Male</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-lbl">Gemini Voice</label>
+            <select id="voiceSelect" class="select lockable"></select>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label class="field-lbl">Nature / Personality</label>
+              <select id="personalitySelect" class="select lockable"></select>
+            </div>
+            <div>
+              <label class="field-lbl">Accent</label>
+              <select id="accentSelect" class="select lockable"></select>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-lbl">Microphone</label>
+            <select id="micSelect" class="select lockable"></select>
+          </div>
+
+          <div class="subcard">
+            <label class="field-lbl" style="color: var(--cyan); margin-bottom: 0;">ATC Radio Protection</label>
+            <div class="row-2">
+              <select id="micModeSelect" class="select lockable">
+                <option value="atc_mute">Hold Key = Mute for ATC</option>
+                <option value="ptt">Hold Key = Push-to-Talk</option>
+                <option value="open">Open Mic (Always On)</option>
+              </select>
+              <select id="hotkeySelect" class="select lockable"></select>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <label class="toggle-row">
+              <div>
+                <div class="toggle-title">Flat SOP + Human Reactions</div>
+                <div class="toggle-sub">Flat pilot checklists; fast natural reaction on bounces</div>
+              </div>
+              <span class="switch"><input id="flatTone" type="checkbox" class="lockable" checked /><span class="slider"></span></span>
+            </label>
+
+            <label class="toggle-row">
+              <div>
+                <div class="toggle-title">Final Approach Runway Vision</div>
+                <div class="toggle-sub">Auto-spots runway &amp; PAPI around 650 ft AGL</div>
+              </div>
+              <span class="switch"><input id="visionApproach" type="checkbox" checked /><span class="slider"></span></span>
+            </label>
+
+            <label class="toggle-row">
+              <div>
+                <div class="toggle-title">Self-Talkative</div>
+                <div class="toggle-sub">Chimes in spontaneously during quiet flight</div>
+              </div>
+              <span class="switch"><input id="selfTalk" type="checkbox" /><span class="slider"></span></span>
+            </label>
+
+            <div>
+              <span id="chatterLbl" class="field-lbl">Chatter interval: 35s</span>
+              <input id="chatterSlider" type="range" min="15" max="90" step="5" value="35"
+                     oninput="document.getElementById('chatterLbl').textContent='Chatter interval: '+this.value+'s'" />
+            </div>
+          </div>
+
+          <div>
+            <label class="field-lbl">Custom Vibe / Extra Traits (Optional)</label>
+            <textarea id="customNotes" class="textarea" rows="2" placeholder="e.g. Tease me gently if I flare too high"></textarea>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right: Flight Deck Comms -->
+      <main class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Flight Deck Comms</span>
+          <span id="headerProfile" style="font-size: 11px; color: var(--muted);">Ready</span>
+        </div>
+
+        <div id="commsFeed" class="comms-feed"></div>
+
+        <div class="chips">
+          <button class="chip" onclick="sendQuick('Gear up')">Gear up</button>
+          <button class="chip" onclick="sendQuick('Gear down')">Gear down</button>
+          <button class="chip" onclick="sendQuick('Flaps 1')">Flaps 1</button>
+          <button class="chip" onclick="sendQuick('Autobrake MAX')">Autobrake MAX</button>
+          <button class="chip" onclick="sendQuick('Autobrake MED')">Autobrake MED</button>
+          <button class="chip" onclick="sendQuick('Arm spoilers')">Arm spoilers</button>
+          <button class="chip vision" onclick="lookOutside('windshield')">👁 Runway / PAPI</button>
+          <button class="chip vision" onclick="lookOutside('panel')">👁 Read ECAM</button>
+          <button class="chip" onclick="sendQuick('Takeoff checklist')">Takeoff checklist</button>
+          <button class="chip" onclick="sendQuick('Landing checklist')">Landing checklist</button>
+        </div>
+
+        <div class="composer">
+          <input id="msgInput" class="input" placeholder="Type a command or speak on mic..." onkeydown="if(event.key==='Enter') sendInput();" />
+          <button class="btn-ghost" style="padding: 0 18px;" onclick="sendInput()">Send</button>
+        </div>
+
+        <div class="actions">
+          <button id="muteBtn" class="btn-mute" onclick="toggleManualMute()">🎙️ Mute (ATC)</button>
+          <button id="callBtn" class="btn-call" onclick="toggleSession()">📞  Start Co-Pilot Session</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="modalTitle">Settings &amp; API Configuration</h2>
+      <div id="settingsPathHint" class="modal-hint"></div>
+      <div>
+        <label class="field-lbl">Gemini API Key *</label>
+        <div style="display:flex; gap:8px;">
+          <input id="apiKeyInput" type="password" class="input" placeholder="AIza..." />
+          <button id="revealKeyBtn" class="btn-ghost" onclick="toggleKeyReveal()">Show</button>
+        </div>
+      </div>
+      <div>
+        <label class="field-lbl">Gemini Live Model</label>
+        <input id="modelInput" class="input" placeholder="models/gemini-3.1-flash-live-preview" />
+      </div>
+      <div id="modalErr" class="modal-err"></div>
+      <div class="modal-btns">
+        <button class="btn-ghost" onclick="closeSettings()">Cancel</button>
+        <button class="btn-ghost" style="background: var(--emerald); border-color: transparent; color: #fff;" onclick="saveSettings()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let BOOT_DATA = null;
+    let currentGender = "Male";
+    let isRunning = false;
+    let isMutedManual = false;
+    let activeAiBubble = null;
+
+    window.addEventListener("pywebviewready", async () => {
+      BOOT_DATA = await window.pywebview.api.get_init_data();
+      hydrateUI(BOOT_DATA);
+      if (!BOOT_DATA.has_api_key) {
+        openSettings(true);
+      }
+    });
+
+    function hydrateUI(d) {
+      document.getElementById("copilotName").value = d.profile.copilot_name || "Aarav";
+
+      const pSel = document.getElementById("personalitySelect");
+      pSel.innerHTML = d.personalities.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+      pSel.value = d.profile.personality || d.personalities[0];
+
+      const aSel = document.getElementById("accentSelect");
+      aSel.innerHTML = d.accents.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+      aSel.value = d.profile.accent || d.accents[0];
+
+      const mSel = document.getElementById("micSelect");
+      mSel.innerHTML = d.mics.map(m => `<option value="${esc(m.label)}">${esc(m.label)}</option>`).join("");
+      if (d.mics.some(m => m.label === d.profile.mic_label)) mSel.value = d.profile.mic_label;
+
+      const hSel = document.getElementById("hotkeySelect");
+      hSel.innerHTML = d.hotkeys.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join("");
+      hSel.value = d.profile.hotkey_name || "Right Ctrl";
+
+      document.getElementById("micModeSelect").value = d.profile.mic_mode || "atc_mute";
+      document.getElementById("flatTone").checked = d.profile.flat_tone !== false;
+      document.getElementById("visionApproach").checked = d.profile.vision_approach !== false;
+      document.getElementById("selfTalk").checked = !!d.profile.self_talkative;
+      const iv = d.profile.chatter_interval_sec || 35;
+      document.getElementById("chatterSlider").value = iv;
+      document.getElementById("chatterLbl").textContent = `Chatter interval: ${iv}s`;
+      document.getElementById("customNotes").value = d.profile.custom_notes || "";
+
+      setGender(d.profile.gender === "Female" ? "Female" : "Male", d.profile.voice_name);
+      document.getElementById("settingsPathHint").textContent = `Config: ${d.settings_path}`;
+    }
+
+    function setGender(gender, preferredVoice) {
+      currentGender = gender;
+      document.getElementById("gFemale").classList.toggle("active", gender === "Female");
+      document.getElementById("gMale").classList.toggle("active", gender === "Male");
+      const voices = gender === "Female" ? BOOT_DATA.female_voices : BOOT_DATA.male_voices;
+      const vSel = document.getElementById("voiceSelect");
+      vSel.innerHTML = Object.entries(voices).map(([k, desc]) =>
+        `<option value="${esc(k)}">${esc(k)} (${esc(desc)})</option>`
+      ).join("");
+      if (preferredVoice && voices[preferredVoice]) vSel.value = preferredVoice;
+    }
+
+    function collectSettings() {
+      return {
+        copilot_name: document.getElementById("copilotName").value.trim() || "First Officer",
+        gender: currentGender,
+        voice_name: document.getElementById("voiceSelect").value,
+        personality: document.getElementById("personalitySelect").value,
+        accent: document.getElementById("accentSelect").value,
+        mic_label: document.getElementById("micSelect").value,
+        mic_mode: document.getElementById("micModeSelect").value,
+        hotkey_name: document.getElementById("hotkeySelect").value,
+        flat_tone: document.getElementById("flatTone").checked,
+        vision_approach: document.getElementById("visionApproach").checked,
+        self_talkative: document.getElementById("selfTalk").checked,
+        chatter_interval_sec: parseInt(document.getElementById("chatterSlider").value, 10),
+        custom_notes: document.getElementById("customNotes").value.trim(),
+      };
+    }
+
+    async function toggleSession() {
+      if (isRunning) {
+        await window.pywebview.api.stop_session();
+      } else {
+        const res = await window.pywebview.api.start_session(collectSettings());
+        if (res && res.needs_api_key) {
+          openSettings(true);
+        }
+      }
+    }
+
+    async function toggleManualMute() {
+      isMutedManual = !isMutedManual;
+      await window.pywebview.api.set_manual_mute(isMutedManual);
+      const btn = document.getElementById("muteBtn");
+      btn.classList.toggle("muted", isMutedManual);
+      btn.textContent = isMutedManual ? "🔇 Muted (ATC)" : "🎙️ Mute (ATC)";
+    }
+
+    async function sendQuick(text) {
+      await window.pywebview.api.send_user_text(text);
+    }
+
+    async function sendInput() {
+      const inp = document.getElementById("msgInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = "";
+      await window.pywebview.api.send_user_text(val);
+    }
+
+    async function lookOutside(focus) {
+      await window.pywebview.api.trigger_vision(focus);
+    }
+
+    async function openSettings(firstRun) {
+      const s = await window.pywebview.api.get_app_settings();
+      document.getElementById("modalTitle").textContent = firstRun
+        ? "Welcome! Configure Gemini API Key"
+        : "Settings & API Configuration";
+      document.getElementById("apiKeyInput").value = s.api_key || "";
+      document.getElementById("modelInput").value = s.model || "";
+      document.getElementById("modalErr").textContent = "";
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.remove("open");
+    }
+
+    function toggleKeyReveal() {
+      const inp = document.getElementById("apiKeyInput");
+      const btn = document.getElementById("revealKeyBtn");
+      const isPass = inp.type === "password";
+      inp.type = isPass ? "text" : "password";
+      btn.textContent = isPass ? "Hide" : "Show";
+    }
+
+    async function saveSettings() {
+      const key = document.getElementById("apiKeyInput").value.trim();
+      const model = document.getElementById("modelInput").value.trim();
+      const res = await window.pywebview.api.save_app_settings(key, model);
+      if (!res.ok) {
+        document.getElementById("modalErr").textContent = res.error || "Invalid API key.";
+        return;
+      }
+      closeSettings();
+    }
+
+    /* Callbacks invoked from Python */
+    window.__fo = {
+      setRunning(running, label) {
+        isRunning = running;
+        document.querySelectorAll(".lockable").forEach(el => el.disabled = running);
+        document.querySelectorAll(".lockable-btn").forEach(el => el.disabled = running);
+        const btn = document.getElementById("callBtn");
+        btn.classList.toggle("active", running);
+        btn.textContent = running ? "🔴  End Co-Pilot Session" : "📞  Start Co-Pilot Session";
+        if (label) document.getElementById("headerProfile").textContent = label;
+        if (!running) {
+          const mb = document.getElementById("muteBadge");
+          mb.className = "pill";
+          mb.textContent = "🎙️ Mic Ready";
+        }
+      },
+      setStatus(status) {
+        const el = document.getElementById("statusBadge");
+        el.textContent = `● ${status}`;
+        el.className = "pill " + (status === "Connected" ? "ok" : (status.startsWith("Connecting") || status.startsWith("Reconnecting")) ? "warn" : "");
+      },
+      setMute(muted) {
+        const el = document.getElementById("muteBadge");
+        el.textContent = muted ? "🔇 ATC Muted" : "🎙️ Mic Live";
+        el.className = "pill " + (muted ? "danger" : "ok");
+      },
+      setTelemetry(state, mockMode) {
+        const sb = document.getElementById("simBadge");
+        sb.textContent = mockMode ? "MSFS: Mock Mode" : "MSFS: Live A320neo";
+        sb.className = "pill " + (mockMode ? "warn" : "ok");
+        if (!state || state.status === "error") return;
+
+        document.getElementById("t-ias").textContent = `${Math.round(state.ias_kts || 0)} kts`;
+        document.getElementById("t-alt").textContent = `${Math.round(state.altitude_agl_ft || 0)} ft`;
+        document.getElementById("t-hdg").textContent = `${Math.round(state.heading_deg || 0)}°`;
+        document.getElementById("t-vs").textContent = `${Math.round(state.vertical_speed_fpm || 0)}`;
+        document.getElementById("t-g").textContent = `${Number(state.g_force || 1).toFixed(2)}G`;
+
+        const fl = state.flaps_index || 0;
+        document.getElementById("t-flaps").textContent = fl === 4 ? "FULL" : String(fl);
+
+        const grEl = document.getElementById("t-gear");
+        grEl.textContent = state.gear_down ? "DOWN" : "UP";
+        grEl.className = "t-val " + (state.gear_down ? "green" : "muted");
+
+        const abEl = document.getElementById("t-ab");
+        abEl.textContent = state.autobrake || "OFF";
+        abEl.className = "t-val " + (state.autobrake && state.autobrake !== "OFF" ? "green" : "muted");
+
+        const splr = state.spoilers_deployed ? "DEPLOY" : (state.spoilers_armed ? "ARM" : "RET");
+        const rev = state.reverse_green ? "REV" : "IDLE";
+        const srEl = document.getElementById("t-splr");
+        srEl.textContent = `${splr} / ${rev}`;
+        srEl.className = "t-val " + (state.spoilers_armed || state.spoilers_deployed || state.reverse_green ? "green" : "muted");
+      },
+      addLog(role, who, text) {
+        activeAiBubble = null;
+        const feed = document.getElementById("commsFeed");
+        const div = document.createElement("div");
+        div.className = `msg ${role}`;
+        if (role !== "sys") {
+          const w = document.createElement("div");
+          w.className = "msg-who";
+          w.textContent = who;
+          div.appendChild(w);
+        }
+        const body = document.createElement("span");
+        body.textContent = text;
+        div.appendChild(body);
+        feed.appendChild(div);
+        while (feed.children.length > 120) feed.removeChild(feed.firstChild);
+        feed.scrollTop = feed.scrollHeight;
+      },
+      appendAi(who, chunk) {
+        const feed = document.getElementById("commsFeed");
+        if (!activeAiBubble) {
+          const div = document.createElement("div");
+          div.className = "msg ai";
+          const w = document.createElement("div");
+          w.className = "msg-who";
+          w.textContent = who;
+          div.appendChild(w);
+          const span = document.createElement("span");
+          span.textContent = chunk;
+          div.appendChild(span);
+          feed.appendChild(div);
+          while (feed.children.length > 120) feed.removeChild(feed.firstChild);
+          activeAiBubble = span;
+        } else {
+          activeAiBubble.textContent += chunk;
+        }
+        feed.scrollTop = feed.scrollHeight;
+      },
+      endAiTurn() {
+        activeAiBubble = null;
+      },
+      addVision(focus, b64) {
+        activeAiBubble = null;
+        const feed = document.getElementById("commsFeed");
+        const div = document.createElement("div");
+        div.className = "msg vision-card";
+        const w = document.createElement("div");
+        w.className = "msg-who";
+        w.textContent = `👁 VISION FRAME • ${String(focus || "windshield").toUpperCase()}`;
+        const img = document.createElement("img");
+        img.className = "vision-img";
+        img.src = `data:image/jpeg;base64,${b64}`;
+        img.title = "Captured frame sent to First Officer";
+        div.appendChild(w);
+        div.appendChild(img);
+        feed.appendChild(div);
+        while (feed.children.length > 120) feed.removeChild(feed.firstChild);
+        feed.scrollTop = feed.scrollHeight;
+      }
+    };
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[c]));
+    }
+  </script>
+</body>
+</html>

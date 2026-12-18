@@ -1,0 +1,15 @@
+{
+  "copilot_name": "Manya",
+  "gender": "Male",
+  "voice_name": "Alnilam",
+  "personality": "Professional & Polite",
+  "accent": "Indian English / Hinglish",
+  "flat_tone": true,
+  "self_talkative": true,
+  "chatter_interval_sec": 30,
+  "custom_notes": "",
+  "mic_label": "[1] Microphone (Lenovo FHD Webcam A",
+  "mic_index": 1,
+  "mic_mode": "atc_mute",
+  "hotkey_name": "Right Ctrl"
+}
