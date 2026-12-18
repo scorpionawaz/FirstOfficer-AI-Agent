@@ -2,6 +2,29 @@
 
 Desktop voice and screen-vision Co-Pilot for Microsoft Flight Simulator 2024 (Airbus A320neo & iniBuilds A320neo V2), powered by the Gemini Live API and SimConnect. Falls back to offline mock mode automatically when MSFS is not running.
 
+## Architecture
+
+![First Officer Architecture](screenshots/first_officer_architecture_v2_1797593704808.jpg)
+
+1. **Client & Audio Zone (`ui/`, `voice_agent/`):** Edge WebView2 desktop UI (`pywebview`), `sounddevice` (`16 kHz` mic / `24 kHz` PCM buffer), ATC hotkey mute, and local settings (`%LOCALAPPDATA%\FirstOfficer`).
+2. **Core Agent & Cloud AI (`main.py`, `voice_agent/agent.py`):** `FirstOfficerAgent` + `BaseVoiceAgent` managing WebSocket serialization, barge-in interruption flush, non-blocking tool execution, and `SessionResumptionConfig` auto-reconnects over Gemini Live (`models/gemini-3.1-flash-live-preview`).
+3. **MSFS 2024 & Vision Edge (`sim/`):** SimConnect + iniBuilds LVAR telemetry (`200 ms` poll), flight gate state machine (`1,000 ft` / `500 ft` gates, `+1.0 s` rollout), speed-guarded controls (`VLO`/`VFE`), and on-demand JPEG vision (`mss` + `Pillow`).
+4. **Encrypted Packaging (`build_windows.py`, `installer/`):** Compiles Python source into an AES-256-GCM vault (`agent_vault.bin`) bundled by PyInstaller and Inno Setup 6.
+
+## Screenshots
+
+### Co-Pilot Studio & Voice Setup
+![Co-Pilot Studio UI](screenshots/simulator.png)
+
+### Live MSFS 2024 Telemetry, Action Logs & Windshield Vision
+![Live Simulator Vision & Telemetry](screenshots/visionpower.png)
+
+### Windows Installer & API Key Configuration
+![Installer Gemini API Setup](screenshots/entergeminikey.png)
+
+### Compiled Distribution Artifacts (`dist/`)
+![Windows Build & Installer Outputs](screenshots/installer.png)
+
 ## Features
 
 - **Voice & Interruption:** Two-way audio (`16 kHz` mic in, `24 kHz` audio out) over Gemini Live (`models/gemini-3.1-flash-live-preview`) with speech interruption, ATC Mute / Push-to-Talk hotkeys, context compression, and automatic session resumption.
@@ -29,6 +52,7 @@ First Officer/
 ├── installer/
 │   ├── FirstOfficer_Offline.iss
 │   └── FirstOfficer_Cloud.iss
+├── screenshots/             # Architecture diagram and application screenshots
 ├── build_windows.py         # Encrypts source into agent_vault.bin & compiles installers
 ├── Launch First Officer.bat
 └── requirements.txt
